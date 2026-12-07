@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>모바일 초대장</title>
+<meta name="description" content="초대장을 열어 확인해 주세요.">
+<meta property="og:title" content="모바일 초대장">
+<meta property="og:description" content="초대장을 열어 확인해 주세요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@400;600&family=Jua&family=Do+Hyeon&display=swap">
+<link rel="stylesheet" href="css/invite.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:#f1f1f3;color:#18181b;font:16px/1.55 'IBM Plex Sans KR',system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:480px;min-height:100svh;margin:0 auto;background:#fff}
+.wrap>.inv{min-height:100svh}
+.say{margin:0;padding:96px 24px;text-align:center;color:#555}
+@media(min-width:520px){.wrap{box-shadow:0 0 0 1px rgba(0,0,0,.06)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><p class="say">초대장을 불러오는 중이에요…</p></main>
+<script src="js/config.js"></script>
+<script src="js/render.js"></script>
+<script src="js/store.js"></script>
+<script>
+{
+const app=document.getElementById('app');
+const say=t=>{app.innerHTML='';const p=document.createElement('p');p.className='say';p.textContent=t;app.appendChild(p)};
+const id=new URLSearchParams(location.search).get('id')||'';
+Store.ready.then(async on=>{
+ if(!on){say('아직 서버가 연결되지 않아 초대장을 열 수 없어요.');return}
+ if(!/^[0-9a-f]{10}$/.test(id)){say('초대장 주소가 올바르지 않아요. 받은 링크를 다시 확인해 주세요.');return}
+ let r=null;
+ try{r=await Store.get(id)}catch(e){say('초대장을 불러오지 못했어요. 잠시 후 다시 열어 주세요.');return}
+ if(!r||!Invite.T[r.type]){say('초대장을 찾을 수 없어요. 받은 링크를 다시 확인해 주세요.');return}
+ const t=r.type,c=r.content||{},p=Invite.pal(t,c.pal),d=c.fields||{};
+ app.innerHTML=Invite.inv(t,d,p,c.media,'live');
+ document.body.style.background=p[4];
+ document.title=Invite.shareOf(t,d)[0];
+ Invite.bind(app,{mode:'live',onRsvp:x=>Store.rsvp(id,x)});
+});
+}
+</script>
+</body>
+</html>
