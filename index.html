@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>모바일 초대장 메이커</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@400;600&family=Jua&family=Do+Hyeon&display=swap">
+<style>
+/* VOICE occasion tool: a stationery counter where you fill a card and see it on a phone
+   IDEA the paper invitation, reprinted for a phone screen, one template per life event
+   PICTURE the live phone preview of the invitation plus how it looks when shared in a chat
+   COLOUR app: white / ink / rose #d8435b; each card keeps its own printed palette
+   TYPE IBM Plex Sans KR for the app; Gowun Batang, Jua, Noto Serif KR, Do Hyeon inside cards
+   LAYOUT laptop: type chips on top, editor left, phone right; phone: toggle preview / edit */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141416);--ink:light-dark(#18181b,#f1f1f3);--mut:light-dark(#5d5d66,#a6a6b0);--line:light-dark(#e2e2e7,#2e2e34);--panel:light-dark(#f5f5f7,#1c1c20);--acc:#d8435b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans KR',system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-view="preview">
+
+<style>
+.top{max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 6px}
+.top h1{font-size:clamp(30px,4.4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+.top p{margin:0;color:var(--mut);max-width:62ch}
+.types{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chip{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:none}
+@media(max-width:899px){.seg{display:flex;position:sticky;top:0;z-index:5;gap:8px;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}.seg button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer}.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}body[data-view=edit] .pv{display:none}body[data-view=preview] .ed{display:none}}
+</style>
+<header class="top">
+<h1>모바일 초대장 메이커</h1>
+<p>결혼식, 돌잔치, 칠순, 부고, 모임 안내를 폰 화면용 초대장으로 만들어요. 정보를 고치면 미리보기에 바로 반영돼요. 지금 들어 있는 이름, 주소, 계좌는 모두 예시예요.</p>
+<div class="types" id="types" role="group" aria-label="초대장 종류"></div>
+</header>
+<nav class="seg" aria-label="화면 전환"><button type="button" id="vPrev" aria-pressed="true">미리보기</button><button type="button" id="vEdit" aria-pressed="false">편집하기</button></nav>
+
+<style>
+.work{max-width:1240px;margin:0 auto;padding:18px max(5vw,16px) 64px;display:grid;gap:32px}
+@media(min-width:900px){.work{grid-template-columns:minmax(0,1fr) 380px;align-items:start}}
+.ed{background:var(--panel);border-radius:20px;padding:clamp(18px,3vw,28px)}
+.ed h2{font-size:22px;line-height:1.2;margin:0 0 16px}
+.lb{font-size:14px;font-weight:600;color:var(--mut);margin:0 0 8px}
+.pal{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.sw{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 7px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px;font-weight:600}
+.sw i{width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
+.sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.fld{display:grid;gap:6px;align-content:start}
+.fld.w{grid-column:1/-1}
+.fld label{font-size:14px;font-weight:600;color:var(--mut)}
+.fld input,.fld textarea{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.fld textarea{min-height:118px;resize:vertical;line-height:1.6}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+@media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}}
+.phone{position:relative;width:min(360px,100%);height:min(720px,76svh);margin:0 auto;border:10px solid #111;border-radius:44px;background:#111;overflow:hidden}
+.phone::before{content:"";position:absolute;z-index:2;top:8px;left:50%;width:84px;height:22px;margin-left:-42px;border-radius:12px;background:#111}
+.scr{height:100%;overflow-y:auto;border-radius:34px;scrollbar-width:none;background:#fff}
+.share{width:min(360px,100%);margin:26px auto 0}
+.chat{background:light-dark(#dfe6ee,#24272d);border-radius:18px;padding:16px}
+.bub{width:min(250px,100%);background:#fff;color:#1a1a1a;border-radius:4px 16px 16px 16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.th svg{display:block;width:100%;height:auto}
+.bt{display:grid;gap:4px;padding:12px 14px 10px}
+.bt b{font-size:15px;line-height:1.35}
+.bt span{font-size:13px;line-height:1.45;color:#555}
+.bb{border-top:1px solid #eee;padding:11px;text-align:center;font-size:14px;font-weight:600}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+@media(max-width:600px){.phone{border-width:8px;border-radius:36px;height:74svh}.scr{border-radius:28px}}
+</style>
+<main class="work">
+<section class="ed" aria-label="초대장 편집">
+<h2 id="edT">결혼식 정보</h2>
+<p class="lb">색상</p>
+<div class="pal" id="pal"></div>
+<form class="form" id="form" autocomplete="off"></form>
+<div class="row"><button class="btn" type="button" id="reset">예시로 되돌리기</button><button class="btn" type="button" id="clear">모두 비우기</button></div>
+</section>
+<section class="pv" aria-label="미리보기">
+<div class="phone"><div class="scr" id="scr"></div></div>
+<div class="share">
+<p class="lb">메신저로 공유하면 이렇게 보여요</p>
+<div class="chat"><div class="bub"><div class="th" id="shTh"></div><div class="bt"><b id="shT"></b><span id="shD"></span></div><div class="bb">초대장 보기</div></div></div>
+<div class="row"><button class="btn pri" type="button" id="cpTxt">공유 문구 복사</button></div>
+<p class="note" id="cpMsg" aria-live="polite">링크 생성과 실제 발송은 서비스 버전에서 붙일 기능이에요.</p>
+</div>
+</section>
+</main>
+
+<style>
+.inv{min-height:100%;background:var(--ibg);color:var(--iink);font-family:var(--if2);font-size:15px;line-height:1.7;text-align:center}
+.inv p{margin:0}
+.inv .cov{padding-bottom:30px}
+.inv .cov svg{display:block;width:100%;height:auto}
+.inv .kick{margin-top:22px;font:600 14px/1.4 'IBM Plex Sans KR',sans-serif;color:var(--iacc)}
+.inv .nm{margin:8px 24px 2px;font-family:var(--if1);font-size:30px;line-height:1.25;font-weight:700;text-wrap:balance}
+.inv .nm i{font-style:normal;color:var(--iacc)}
+.inv .sub{font-size:16px;opacity:.8}
+.inv .wh{margin:14px 24px 0}
+.inv section{padding:34px 24px;border-top:1px solid var(--isub)}
+.inv h3{margin:0 0 16px;font:600 14px/1.4 'IBM Plex Sans KR',sans-serif;color:var(--iacc)}
+.inv .msg{white-space:pre-line;line-height:1.95}
+.inv .ppl{margin-top:22px;line-height:1.9}
+.inv .ppl b{font-family:var(--if1);font-size:17px}
+.inv .big{font-family:var(--if1);font-size:19px;line-height:1.45}
+.inv .calh{margin-top:18px;font:600 14px/1.4 'IBM Plex Sans KR',sans-serif}
+.inv .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;max-width:252px;margin:8px auto 0;font:13px/1 'IBM Plex Sans KR',sans-serif}
+.inv .cal b,.inv .cal span{height:34px;display:grid;place-items:center}
+.inv .cal b{font-weight:600;opacity:.6}
+.inv .cal .on{border-radius:50%;background:var(--iacc);color:var(--ion);font-weight:700}
+.inv .dd,.inv .fee{margin-top:14px}
+.inv .dd b{color:var(--iacc)}
+.inv .addr{margin-top:6px;font-size:14px;opacity:.8}
+.inv .maps{display:flex;gap:8px;margin-top:16px}
+.inv .maps a,.inv button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 16px;border-radius:10px;border:1px solid var(--isub);background:transparent;color:var(--iink);text-decoration:none;font:600 14px 'IBM Plex Sans KR',sans-serif;cursor:pointer}
+.inv .maps a{flex:1}
+.inv .ac{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--isub);text-align:left}
+.inv .al{font:600 13px 'IBM Plex Sans KR',sans-serif;color:var(--iacc);white-space:nowrap}
+.inv .av{flex:1;font:14px/1.45 'IBM Plex Sans KR',sans-serif;overflow-wrap:anywhere}
+.inv .cmsg,.inv .rmsg{min-height:1.6em;margin-top:10px;font:13px/1.5 'IBM Plex Sans KR',sans-serif}
+.inv .sch,.inv .mo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 18px;max-width:280px;margin:0 auto;text-align:left}
+.inv .sch dt,.inv .mo dt{font:600 14px/1.7 'IBM Plex Sans KR',sans-serif;color:var(--iacc);white-space:nowrap}
+.inv .sch dd,.inv .mo dd{margin:0}
+.inv .mo{margin-top:22px}
+.inv .rs{display:grid;gap:10px;max-width:280px;margin:16px auto 0}
+.inv .rs input{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--isub);background:transparent;color:var(--iink);font:16px 'IBM Plex Sans KR',sans-serif;text-align:center}
+.inv .rb{display:flex;gap:8px}
+.inv .rb button{flex:1}
+.inv .rb button[data-rsvp="1"]{background:var(--iacc);border-color:var(--iacc);color:var(--ion)}
+.inv .ft{padding:26px 24px 40px;font:12px 'IBM Plex Sans KR',sans-serif;opacity:.55}
+.inv.t-funeral .nm{letter-spacing:.06em;font-weight:600}
+</style>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const W7='일월화수목금토';
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const PAL={
+ wedding:[['로즈','#fffdfb','#2d2427','#c25a74','#f3e3e6','#ffffff'],['세이지','#fbfcf8','#22281f','#5f7a52','#e3e9dc','#ffffff'],['나이트','#1d1b22','#f3eef0','#e3a3b4','#38333f','#1d1b22']],
+ dol:[['레몬','#fff8dc','#3a2e12','#e8791a','#ffe9a8','#2a1d05'],['민트','#eefaf4','#163a2c','#188a5c','#cfeee0','#ffffff'],['하늘','#eef5ff','#162544','#3a6be0','#d6e4fb','#ffffff']],
+ seventy:[['잔칫상','#8e1b25','#fff4ea','#f3c36b','#a8333d','#5a0f16'],['청자','#f4f1e8','#1f2a24','#2f6b55','#e2dccb','#ffffff'],['자두','#fbf3f5','#341c26','#8c2f57','#efdbe3','#ffffff']],
+ funeral:[['백색','#ffffff','#1b1b1b','#4a4a4a','#e8e8e8','#ffffff'],['흑색','#141414','#ececec','#bdbdbd','#2a2a2a','#141414'],['회색','#f2f2f0','#222222','#5b5b57','#dcdcd8','#ffffff']],
+ meetup:[['블루','#ffffff','#121a33','#2251e0','#e3e9fb','#ffffff'],['그린','#f2f8f1','#14301b','#1f8a43','#d6ead6','#ffffff'],['오렌지','#fff5ee','#33190c','#c94a0e','#fbe0d0','#ffffff']]
+};
+
+const T={
+ wedding:{n:'결혼식',f1:"'Gowun Batang',serif",f2:"'Gowun Batang',serif",kick:'결혼합니다',h:'초대합니다',accH:'마음 전하실 곳',rsvp:1,
+  F:[['a','신랑','김도윤'],['b','신부','박서연'],['pa','신랑 혼주','김정호 · 이미경의 장남'],['pb','신부 혼주','박성민 · 최윤희의 장녀'],['when','예식 일시','2027-04-17T13:00','dtw'],['venue','예식장','라온 웨딩홀'],['hall','층 · 홀','5층 그랜드볼룸'],['addr','주소','서울 강남구 테헤란로 123','w'],['msg','인사말','서로 다른 길을 걸어온 두 사람이\n이제 같은 길을 함께 걸으려 합니다.\n귀한 걸음 하시어 축복해 주시면\n더없는 기쁨으로 간직하겠습니다.','ta'],['acc1','신랑측 계좌','국민 123456-01-234567 김도윤','w'],['acc2','신부측 계좌','신한 110-123-456789 박서연','w']]},
+ dol:{n:'돌잔치',f1:"'Jua',sans-serif",f2:"'Jua',sans-serif",kick:'첫 번째 생일에 초대합니다',h:'초대합니다',accH:'마음 전하실 곳',rsvp:1,
+  F:[['a','아기 이름','이서아'],['pa','부모','아빠 이준호 · 엄마 김하은'],['when','일시','2027-01-23T12:00','dtw'],['venue','장소','봄날 연회장'],['hall','층 · 홀','3층 별빛홀'],['addr','주소','경기 고양시 일산동구 중앙로 123','w'],['msg','인사말','저희 서아가 어느새 건강하게 자라\n첫 생일을 맞이했습니다.\n고마운 분들을 모시고 함께 축하하려 하니\n오셔서 서아를 축복해 주세요.','ta'],['acc1','계좌','우리 1002-123-456789 이준호','w']]},
+ seventy:{n:'칠순',f1:"'Gowun Batang',serif",f2:"'Gowun Batang',serif",kick:'칠순 잔치에 모십니다',h:'모시는 글',accH:'마음 전하실 곳',rsvp:1,
+  F:[['a','주인공','최영자 여사'],['when','일시','2027-03-06T12:00','dt'],['pa','모시는 분','아들 최민수 · 딸 최은정 외 자녀 일동','w'],['venue','장소','한정식 소담'],['hall','층 · 룸','2층 연회실'],['addr','주소','경기 광명시 광명로 123','w'],['msg','모시는 글','평생 자식들 걱정만 하시던 어머니께서\n어느덧 칠순을 맞으셨습니다.\n작은 자리를 마련했으니 오셔서\n함께 축하해 주시면 감사하겠습니다.','ta'],['acc1','계좌','농협 302-1234-5678-91 최민수','w']]},
+ funeral:{n:'부고',f1:"'Noto Serif KR',serif",f2:"'Noto Serif KR',serif",kick:'부고',h:'삼가 알려드립니다',accH:'마음 전하실 곳',rsvp:0,
+  F:[['a','고인','정만수'],['age','향년','84세'],['died','별세일','2026-12-06','d'],['out','발인','2026-12-08T07:00','dt'],['venue','장례식장','하늘숲 장례식장'],['hall','빈소','특2호실'],['addr','주소','경기 광명시 오리로 123','w'],['place','장지','용인 평온공원','w'],['pa','상주 (한 줄에 한 명)','아들 정상훈\n딸 정미영\n며느리 김수진\n사위 이동건','ta'],['msg','알리는 글','그동안 베풀어 주신 은혜에 깊이 감사드리며\n삼가 부고를 전해 드립니다.\n고인의 명복을 빌어 주시기 바랍니다.','ta'],['acc1','계좌','하나 123-456789-01234 정상훈','w']]},
+ meetup:{n:'모임',f1:"'Do Hyeon',sans-serif",f2:"'IBM Plex Sans KR',sans-serif",kick:'모임 안내',h:'공지',accH:'회비 입금 계좌',rsvp:1,
+  F:[['a','모임 이름','84 동문회 송년 모임','w'],['when','일시','2026-12-18T19:00','dt'],['fee','회비','1인 3만원 (2차 별도)'],['venue','장소','청기와 숯불갈비'],['hall','자리','2층 단체석'],['pa','주최 · 문의','총무 김민석 010-1234-5678','w'],['addr','주소','경기 광명시 철산로 12','w'],['msg','공지 내용','한 해 동안 다들 고생 많았습니다.\n올해도 얼굴 보면서 한잔하고 마무리합시다.\n참석 여부는 아래에서 꼭 알려 주세요.','ta'],['acc1','계좌','카카오뱅크 3333-01-2345678 김민석','w']]}
+};
+
+const fmt=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(s||'');if(!m)return null;return{d:new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)),has:!!m[4]}};
+const kDate=p=>`${p.d.getFullYear()}년 ${p.d.getMonth()+1}월 ${p.d.getDate()}일 ${W7[p.d.getDay()]}요일`;
+const kTime=p=>{let h=p.d.getHours();const mi=p.d.getMinutes(),ap=h<12?'오전':'오후';h=h%12||12;return `${ap} ${h}시${mi?` ${mi}분`:''}`};
+const kFull=p=>p?kDate(p)+(p.has?' '+kTime(p):''):'';
+const days=p=>{const a=new Date();a.setHours(0,0,0,0);const b=new Date(p.d);b.setHours(0,0,0,0);return Math.round((b-a)/864e5)};
+const cal=p=>{const y=p.d.getFullYear(),mo=p.d.getMonth(),f=new Date(y,mo,1).getDay(),n=new Date(y,mo+1,0).getDate();let h=W7.split('').map(w=>`<b>${w}</b>`).join('');for(let i=0;i<f;i++)h+='<span></span>';for(let d=1;d<=n;d++)h+=`<span${d===p.d.getDate()?' class=on':''}>${d}</span>`;return `<p class=calh>${y}년 ${mo+1}월</p><div class=cal>${h}</div>`};
+const vars=(t,p)=>`--ibg:${p[1]};--iink:${p[2]};--iacc:${p[3]};--isub:${p[4]};--ion:${p[5]};--if1:${T[t].f1};--if2:${T[t].f2}`;
+const lines=s=>String(s||'').split('\n').map(l=>l.trim()).filter(Boolean);
+
+const SV=b=>`<svg viewBox="0 0 320 220" aria-hidden="true"><rect width="320" height="220" fill="var(--isub)"/>${b}</svg>`;
+const HERO={
+ wedding:()=>{let l='';for(let i=0;i<15;i++){const a=-160+i*10,r=a*Math.PI/180,x=(160+100*Math.cos(r)).toFixed(1),y=(140+100*Math.sin(r)).toFixed(1);l+=`<ellipse cx="${x}" cy="${y}" rx="10" ry="4" transform="rotate(${a+90} ${x} ${y})" opacity="${(.35+.04*i).toFixed(2)}"/>`}
+  return SV(`<g fill="var(--iacc)">${l}</g><circle cx="142" cy="140" r="34" fill="none" stroke="var(--iacc)" stroke-width="7"/><circle cx="178" cy="140" r="34" fill="none" stroke="var(--iink)" stroke-width="7" opacity=".85"/><polygon points="178,82 186,93 178,104 170,93" fill="var(--iacc)"/>`)},
+ dol:()=>{let c='',s=7;for(let i=0;i<26;i++){s=s*16807%2147483647;const x=s%320;s=s*16807%2147483647;c+=`<circle cx="${x}" cy="${8+s%118}" r="${2+i%3}" fill="${i%2?'var(--iacc)':'var(--iink)'}" opacity=".45"/>`}
+  return SV(`${c}<ellipse cx="160" cy="202" rx="112" ry="9" fill="var(--iink)" opacity=".12"/><rect x="70" y="140" width="180" height="60" rx="10" fill="var(--ibg)"/><rect x="70" y="140" width="180" height="14" rx="7" fill="var(--iacc)"/><rect x="100" y="98" width="120" height="46" rx="10" fill="var(--ibg)"/><rect x="100" y="98" width="120" height="12" rx="6" fill="var(--iacc)" opacity=".75"/><rect x="155" y="66" width="10" height="34" rx="3" fill="var(--iink)"/><path d="M160 40c8 10 8 18 0 24c-8-6-8-14 0-24z" fill="var(--iacc)"/>`)},
+ seventy:()=>SV(`<circle cx="214" cy="84" r="42" fill="var(--iacc)"/><g fill="var(--ibg)" opacity=".7"><ellipse cx="80" cy="66" rx="36" ry="10"/><ellipse cx="102" cy="57" rx="22" ry="10"/><ellipse cx="262" cy="140" rx="30" ry="8"/></g><path d="M0 170Q60 96 120 150T230 128T320 150V220H0Z" fill="var(--iink)" opacity=".22"/><path d="M0 190Q70 130 150 176T320 166V220H0Z" fill="var(--iink)" opacity=".38"/><path d="M0 206Q90 176 180 200T320 196V220H0Z" fill="var(--ibg)"/>`),
+ funeral:()=>{let o='',n='';for(let i=0;i<24;i++)o+=`<ellipse cx="160" cy="70" rx="6" ry="30" transform="rotate(${i*15} 160 104)"/>`;for(let i=0;i<16;i++)n+=`<ellipse cx="160" cy="84" rx="5" ry="18" transform="rotate(${i*22.5+11} 160 104)"/>`;
+  return SV(`<path d="M160 136C158 170 150 196 146 222" fill="none" stroke="var(--iacc)" stroke-width="4"/><path d="M152 182c-22-4-36-16-40-30c18 2 34 12 40 30z" fill="var(--iacc)" opacity=".7"/><g fill="var(--ibg)" stroke="var(--iink)" stroke-width="1.2">${o}${n}</g><circle cx="160" cy="104" r="9" fill="var(--iacc)"/>`)},
+ meetup:()=>{const m=`<rect x="0" y="26" width="72" height="84" rx="10" fill="var(--iacc)" stroke="var(--iink)" stroke-width="4"/><path d="M0 46h-14a12 12 0 0 0-12 12v22a12 12 0 0 0 12 12h14" fill="none" stroke="var(--iink)" stroke-width="6"/><g fill="var(--ibg)" opacity=".45"><circle cx="20" cy="60" r="4"/><circle cx="46" cy="80" r="3"/><circle cx="30" cy="94" r="5"/></g><rect x="-4" y="8" width="80" height="24" rx="12" fill="var(--ibg)" stroke="var(--iink)" stroke-width="4"/>`;
+  return SV(`<ellipse cx="160" cy="208" rx="120" ry="8" fill="var(--iink)" opacity=".12"/><g transform="translate(96 84) rotate(14)">${m}</g><g transform="translate(224 84) scale(-1 1) rotate(14)">${m}</g><g stroke="var(--iacc)" stroke-width="5" stroke-linecap="round"><path d="M160 30v22"/><path d="M134 40l10 14"/><path d="M186 40l-10 14"/></g>`)}
+};
+
+const inv=(t,d,p)=>{
+ const C=T[t],w=fmt(d.when),x=[];
+ const nm=t==='wedding'?`${E(d.a)}<i> &amp; </i>${E(d.b)}`:t==='funeral'?(d.a?`故 ${E(d.a)}`:''):E(d.a);
+ const sub=t==='dol'?'첫 생일 잔치':t==='seventy'?'칠순 잔치':t==='funeral'&&d.age?`향년 ${E(d.age)}`:'';
+ const dd=fmt(d.died);
+ const wh=t==='funeral'?(dd?`${kDate(dd)} 별세`:''):`${kFull(w)}<br>${E(d.venue)} ${E(d.hall)}`;
+ x.push(`<header class=cov>${HERO[t]()}<p class=kick>${C.kick}</p><h2 class=nm>${nm}</h2>${sub?`<p class=sub>${sub}</p>`:''}<p class=wh>${wh}</p></header>`);
+ let ppl='';
+ if(t==='wedding')ppl=`<p class=ppl>${E(d.pa)} <b>${E(d.a)}</b><br>${E(d.pb)} <b>${E(d.b)}</b></p>`;
+ else if(t==='funeral')ppl=lines(d.pa).length?`<dl class=mo>${lines(d.pa).map(l=>{const i=l.indexOf(' ');return i>0?`<dt>${E(l.slice(0,i))}</dt><dd>${E(l.slice(i+1))}</dd>`:`<dt>상주</dt><dd>${E(l)}</dd>`}).join('')}</dl>`:'';
+ else if(d.pa)ppl=`<p class=ppl>${E(d.pa)}</p>`;
+ x.push(`<section><h3>${C.h}</h3><p class=msg>${E(d.msg)}</p>${ppl}</section>`);
+ if(t==='funeral'){const o=fmt(d.out);x.push(`<section><h3>장례 일정</h3><dl class=sch><dt>별세</dt><dd>${dd?kDate(dd):''}</dd><dt>빈소</dt><dd>${E(d.venue)} ${E(d.hall)}</dd><dt>발인</dt><dd>${o?kFull(o):''}</dd><dt>장지</dt><dd>${E(d.place)}</dd></dl></section>`)}
+ else if(w){const n=days(w);x.push(`<section><h3>${t==='meetup'?'일시와 회비':'날짜'}</h3><p class=big>${kFull(w)}</p>${cal(w)}<p class=dd>${n>0?`${C.n}까지 <b>${n}일</b> 남았어요`:n===0?'<b>오늘</b>이에요':'이미 지난 날짜예요'}</p>${t==='meetup'&&d.fee?`<p class=fee>회비 <b>${E(d.fee)}</b></p>`:''}</section>`)}
+ const q=encodeURIComponent(d.addr||d.venue||'');
+ x.push(`<section><h3>${t==='funeral'?'빈소 오시는 길':'오시는 길'}</h3><p class=big>${E(d.venue)}</p><p>${E(d.hall)}</p><p class=addr>${E(d.addr)}</p><div class=maps><a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버 지도</a><a href="https://map.kakao.com/?q=${q}" target="_blank" rel="noopener">카카오맵</a></div></section>`);
+ const ac=[d.acc1&&[t==='wedding'?'신랑측':'',d.acc1],d.acc2&&['신부측',d.acc2]].filter(Boolean);
+ if(ac.length)x.push(`<section><h3>${C.accH}</h3>${ac.map(([l,v])=>`<div class=ac>${l?`<span class=al>${l}</span>`:''}<span class=av>${E(v)}</span><button type=button data-copy="${E(v)}">복사</button></div>`).join('')}<p class=cmsg aria-live=polite></p></section>`);
+ if(C.rsvp)x.push(`<section><h3>참석 여부</h3><p>${t==='meetup'?'자리 예약을 위해 알려 주세요.':'식사 준비를 위해 미리 알려 주시면 감사하겠습니다.'}</p><div class=rs><input id=rsN placeholder="이름" aria-label="이름" maxlength=20><div class=rb><button type=button data-rsvp=1>참석</button><button type=button data-rsvp=0>불참</button></div></div><p class=rmsg aria-live=polite></p></section>`);
+ x.push(`<p class=ft>모바일 초대장 메이커로 만들었어요</p>`);
+ return `<div class="inv t-${t}" style="${vars(t,p)}">${x.join('')}</div>`;
+};
+
+const shareOf=(t,d)=>{const w=fmt(d.when),o=fmt(d.out),wf=w?kFull(w):'';
+ if(t==='wedding')return[`${d.a} ♥ ${d.b} 결혼합니다`,`${wf}\n${d.venue} ${d.hall}`];
+ if(t==='dol')return[`${d.a}의 첫 생일 잔치에 초대합니다`,`${wf}\n${d.venue} ${d.hall}`];
+ if(t==='seventy')return[`${d.a} 칠순 잔치에 모십니다`,`${wf}\n${d.venue} ${d.hall}`];
+ if(t==='funeral')return[`[부고] 故 ${d.a}님께서 별세하셨기에 삼가 알려드립니다`,`빈소 ${d.venue} ${d.hall}\n발인 ${o?kFull(o):''}`];
+ return[`[${d.a}] 안내`,`${wf}\n${d.venue} · 회비 ${d.fee}`];
+};
+
+const KEY='invite-maker-v1';
+const def=t=>Object.fromEntries(T[t].F.map(f=>[f[0],f[2]]));
+let st={t:'wedding',pal:{},data:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&T[s.t])st={t:s.t,pal:s.pal||{},data:s.data||{}}}catch(e){}
+for(const k in T){st.data[k]={...def(k),...(st.data[k]||{})};if(!(st.pal[k]>=0&&st.pal[k]<PAL[k].length))st.pal[k]=0}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+
+const chips=()=>{$('types').innerHTML=Object.entries(T).map(([k,v])=>`<button class=chip type=button data-t=${k} aria-pressed=${k===st.t}>${v.n}</button>`).join('')};
+const buildForm=()=>{const C=T[st.t],d=st.data[st.t];$('edT').textContent=`${C.n} 정보`;
+ $('pal').innerHTML=PAL[st.t].map((p,i)=>`<button type=button class=sw data-i=${i} aria-pressed=${i===st.pal[st.t]}><i style="background:linear-gradient(135deg,${p[1]} 50%,${p[3]} 50%)"></i>${p[0]}</button>`).join('');
+ $('form').innerHTML=C.F.map(([k,l,,f=''])=>{const id='f-'+k,v=E(d[k]),wide=/w|ta/.test(f)?' w':'';
+  const el=f==='ta'?`<textarea id=${id} data-k=${k}>${v}</textarea>`:`<input id=${id} data-k=${k} type="${f.startsWith('dt')?'datetime-local':f==='d'?'date':'text'}" value="${v}">`;
+  return `<div class="fld${wide}"><label for=${id}>${l}</label>${el}</div>`}).join('')};
+const render=top=>{const t=st.t,d=st.data[t],p=PAL[t][st.pal[t]],s=$('scr'),y=s.scrollTop;
+ s.innerHTML=inv(t,d,p);s.scrollTop=top?0:y;
+ const [a,b]=shareOf(t,d);$('shT').textContent=a;$('shD').textContent=b;$('shD').style.whiteSpace='pre-line';
+ const th=$('shTh');th.style.cssText=vars(t,p);th.innerHTML=HERO[t]()};
+const copy=async(txt,el,ok)=>{try{await navigator.clipboard.writeText(txt);el.textContent=ok}catch(e){el.textContent='이 화면에서는 복사가 막혀 있어요. 길게 눌러 직접 복사해 주세요.'}};
+const setView=v=>{document.body.dataset.view=v;$('vPrev').setAttribute('aria-pressed',v==='preview');$('vEdit').setAttribute('aria-pressed',v==='edit')};
+
+$('types').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;st.t=b.dataset.t;chips();buildForm();render(true);save()});
+$('pal').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;st.pal[st.t]=+b.dataset.i;buildForm();render();save()});
+$('form').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;st.data[st.t][k]=e.target.value;render();save()});
+$('form').addEventListener('submit',e=>e.preventDefault());
+$('reset').addEventListener('click',()=>{st.data[st.t]=def(st.t);buildForm();render(true);save()});
+$('clear').addEventListener('click',()=>{st.data[st.t]=Object.fromEntries(T[st.t].F.map(f=>[f[0],'']));buildForm();render(true);save()});
+$('scr').addEventListener('click',e=>{
+ const c=e.target.closest('[data-copy]');if(c){copy(c.dataset.copy,c.closest('section').querySelector('.cmsg'),'계좌번호를 복사했어요.');return}
+ const r=e.target.closest('[data-rsvp]');if(r){const nm=$('rsN').value.trim()||'이름 없는 분';r.closest('section').querySelector('.rmsg').textContent=`${nm}님, ${r.dataset.rsvp==='1'?'참석':'불참'}으로 표시했어요. 데모 화면이라 실제로 전송되지는 않아요.`}});
+$('cpTxt').addEventListener('click',()=>{const d=st.data[st.t],[a,b]=shareOf(st.t,d);copy(`${a}\n${b}\n${d.addr||''}`,$('cpMsg'),'공유 문구를 복사했어요.')});
+$('vPrev').addEventListener('click',()=>setView('preview'));
+$('vEdit').addEventListener('click',()=>setView('edit'));
+
+chips();buildForm();render(true);
+}
+</script>
+</body>
+</html>
