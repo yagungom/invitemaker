@@ -38,8 +38,9 @@ Store.ready.then(async on=>{
  let r=null;
  try{r=await Store.get(id)}catch(e){say('초대장을 불러오지 못했어요. 잠시 후 다시 열어 주세요.');return}
  if(!r||!Invite.T[r.type]){say('초대장을 찾을 수 없어요. 받은 링크를 다시 확인해 주세요.');return}
+ if(r.expired){app.innerHTML=Invite.expired(r.type,r.expires_at,new URL('./',location.href).href);document.title='기간이 끝난 초대장';return}
  const t=r.type,c=r.content||{},p=Invite.pal(t,c.pal),d=c.fields||{};
- app.innerHTML=Invite.inv(t,d,p,c.media,'live');
+ app.innerHTML=Invite.inv(t,d,p,c.media,'live',{rsvp:!!r.rsvp,branding:r.branding!==false});
  document.body.style.background=p[4];
  document.title=Invite.shareOf(t,d)[0];
  Invite.bind(app,{mode:'live',onRsvp:x=>Store.rsvp(id,x)});

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>결제 결과</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141416);--ink:light-dark(#18181b,#f1f1f3);--mut:light-dark(#5d5d66,#a6a6b0);--line:light-dark(#e2e2e7,#2e2e34);--panel:light-dark(#f5f5f7,#1c1c20);--acc:#d8435b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--panel);color:var(--ink);font:16px/1.6 'IBM Plex Sans KR',system-ui,sans-serif;min-height:100svh;display:grid;place-items:center;padding:16px}
+.box{width:min(440px,100%);background:var(--bg);border-radius:20px;padding:32px 24px;text-align:center}
+.mark{width:64px;height:64px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:700;background:var(--panel);color:var(--mut)}
+.mark.ok{background:#1f8a43;color:#fff}
+.mark.no{background:var(--acc);color:#fff}
+h1{font-size:24px;line-height:1.25;margin:0 0 8px;text-wrap:balance}
+p{margin:0 0 6px;color:var(--mut)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin-top:20px;padding:0 22px;border-radius:12px;background:var(--acc);color:#fff;font-weight:600;text-decoration:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="box">
+<div class="mark" id="mk">…</div>
+<h1 id="h">결제를 확인하는 중이에요</h1>
+<p id="m">창을 닫지 말고 잠시만 기다려 주세요.</p>
+<p id="m2"></p>
+<a class="btn" href="./" id="back">초대장 메이커로 돌아가기</a>
+</main>
+<script>
+{
+const q=new URLSearchParams(location.search),$=id=>document.getElementById(id);
+const PLAN={free:'무료',basic:'베이직',premium:'프리미엄',meetup:'모임',memorial:'부고'};
+const show=(ok,h,m,m2)=>{const mk=$('mk');mk.className='mark '+(ok?'ok':'no');mk.textContent=ok?'✓':'!';$('h').textContent=h;$('m').textContent=m||'';$('m2').textContent=m2||''};
+const when=s=>{const d=new Date(s);return isNaN(d)?'':`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`};
+if(q.get('code')){
+ show(false,'결제가 완료되지 않았어요',q.get('message')||'결제를 취소했거나 카드사에서 승인하지 않았어요.','돈은 빠져나가지 않았어요. 메이커에서 다시 시도해 주세요.');
+}else if(q.get('paymentKey')&&q.get('orderId')&&q.get('amount')){
+ fetch('api/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentKey:q.get('paymentKey'),orderId:q.get('orderId'),amount:Number(q.get('amount'))})})
+  .then(r=>r.json().catch(()=>({ok:false,message:'서버 응답을 읽지 못했어요'})))
+  .then(j=>{
+   if(j.ok)show(true,'결제가 끝났어요',`${PLAN[j.plan]||j.plan} 요금제가 적용됐어요.`,j.expires_at?`${when(j.expires_at)}까지 손님에게 보여요.`:'');
+   else show(false,'결제를 확인하지 못했어요',j.message||'잠시 후 다시 시도해 주세요.','카드에서 돈이 빠져나갔다면 이 화면을 새로고침해 보세요. 같은 결제는 두 번 청구되지 않아요.');
+  })
+  .catch(()=>show(false,'결제 서버에 연결하지 못했어요','인터넷 연결을 확인하고 이 화면을 새로고침해 주세요.',''));
+}else{
+ show(false,'결제 정보가 없어요','메이커에서 결제를 다시 시작해 주세요.','');
+}
+}
+</script>
+</body>
+</html>

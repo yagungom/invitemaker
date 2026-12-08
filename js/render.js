@@ -55,8 +55,19 @@ const HERO={
   return SV(`<ellipse cx="160" cy="208" rx="120" ry="8" fill="var(--iink)" opacity=".12"/><g transform="translate(96 84) rotate(14)">${m}</g><g transform="translate(224 84) scale(-1 1) rotate(14)">${m}</g><g stroke="var(--iacc)" stroke-width="5" stroke-linecap="round"><path d="M160 30v22"/><path d="M134 40l10 14"/><path d="M186 40l-10 14"/></g>`)}
 };
 
-// t: 종류, d: 입력값, p: 팔레트, m: 사진·영상, mode: 'preview' | 'live'
-const inv=(t,d,p,m,mode)=>{
+// 요금제 (화면 표시용. 실제 한도는 DB의 plans 테이블이 기준)
+const PLANS={
+ free:{n:'무료',photos:0,video:false,rsvp:false,branding:true,days:'만든 날부터 3일'},
+ basic:{n:'베이직',photos:15,video:false,rsvp:true,branding:false,days:'행사일 + 30일'},
+ premium:{n:'프리미엄',photos:40,video:true,rsvp:true,branding:false,days:'행사일 + 1년'},
+ meetup:{n:'모임',photos:5,video:false,rsvp:true,branding:false,days:'행사일 + 7일'},
+ memorial:{n:'부고 무료',photos:12,video:true,rsvp:false,branding:false,days:'발인일 + 7일'}
+};
+const planOf=t=>t==='funeral'?'memorial':'free';
+const kWhen=s=>{const d=new Date(s);if(isNaN(d))return'';const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${p(d.getHours())}:${p(d.getMinutes())}`};
+
+// t: 종류, d: 입력값, p: 팔레트, m: 사진·영상, mode: 'preview' | 'live', opt: {rsvp, branding}
+const inv=(t,d,p,m,mode,opt={})=>{
  const C=T[t],M=media(m),w=fmt(d.when),x=[];
  const nm=t==='wedding'?`${E(d.a)}<i> &amp; </i>${E(d.b)}`:t==='funeral'?(d.a?`故 ${E(d.a)}`:''):E(d.a);
  const sub=t==='dol'?'첫 생일 잔치':t==='seventy'?'칠순 잔치':t==='funeral'&&d.age?`향년 ${E(d.age)}`:'';
@@ -77,10 +88,16 @@ const inv=(t,d,p,m,mode)=>{
  x.push(`<section><h3>${t==='funeral'?'빈소 오시는 길':'오시는 길'}</h3><p class=big>${E(d.venue)}</p><p>${E(d.hall)}</p><p class=addr>${E(d.addr)}</p><div class=maps><a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버 지도</a><a href="https://map.kakao.com/?q=${q}" target="_blank" rel="noopener">카카오맵</a></div></section>`);
  const ac=[d.acc1&&[t==='wedding'?'신랑측':'',d.acc1],d.acc2&&['신부측',d.acc2]].filter(Boolean);
  if(ac.length)x.push(`<section><h3>${C.accH}</h3>${ac.map(([l,v])=>`<div class=ac>${l?`<span class=al>${l}</span>`:''}<span class=av>${E(v)}</span><button type=button data-copy="${E(v)}">복사</button></div>`).join('')}<p class=cmsg aria-live=polite></p></section>`);
- if(C.rsvp)x.push(`<section><h3>참석 여부</h3><p>${t==='meetup'?'자리 예약을 위해 알려 주세요.':'식사 준비를 위해 미리 알려 주시면 감사하겠습니다.'}</p><div class=rs><input name=rn placeholder="이름" aria-label="이름" maxlength=20><select name=rc aria-label="인원">${[1,2,3,4,5,6,7,8].map(n=>`<option value=${n}>${n}명</option>`).join('')}</select><input name=rm placeholder="남기실 말씀 (선택)" aria-label="남기실 말씀" maxlength=200><div class=rb><button type=button data-rsvp=1>참석</button><button type=button data-rsvp=0>불참</button></div></div><p class=rmsg aria-live=polite></p></section>`);
- x.push(`<p class=ft>모바일 초대장 메이커로 만들었어요</p>`);
+ const canRsvp=opt.rsvp!==false;
+ if(C.rsvp&&!canRsvp&&mode==='preview')x.push(`<section><h3>참석 여부</h3><p class=lock>참석 응답은 베이직 요금제부터 받을 수 있어요.<br>무료 요금제에선 손님 화면에 이 칸이 나오지 않아요.</p></section>`);
+ if(C.rsvp&&canRsvp)x.push(`<section><h3>참석 여부</h3><p>${t==='meetup'?'자리 예약을 위해 알려 주세요.':'식사 준비를 위해 미리 알려 주시면 감사하겠습니다.'}</p><div class=rs><input name=rn placeholder="이름" aria-label="이름" maxlength=20><select name=rc aria-label="인원">${[1,2,3,4,5,6,7,8].map(n=>`<option value=${n}>${n}명</option>`).join('')}</select><input name=rm placeholder="남기실 말씀 (선택)" aria-label="남기실 말씀" maxlength=200><div class=rb><button type=button data-rsvp=1>참석</button><button type=button data-rsvp=0>불참</button></div></div><p class=rmsg aria-live=polite></p></section>`);
+ if(opt.branding!==false)x.push(`<p class=ft>모바일 초대장 메이커로 무료로 만들었어요</p>`);
  return `<div class="inv t-${t}" style="${vars(t,p)}">${x.join('')}</div>`;
 };
+
+// 기간이 끝난 초대장
+const expired=(t,expiresAt,makerUrl)=>{const p=PAL[t]?PAL[t][0]:PAL.wedding[0],tt=T[t]?t:'wedding';
+ return `<div class="inv t-${tt}" style="${vars(tt,p)}"><header class=cov>${HERO[tt]()}<p class=kick>기간이 끝난 초대장이에요</p><h2 class=nm>${E(T[tt].n)} 초대장</h2><p class=wh>${E(kWhen(expiresAt))}까지 볼 수 있었어요.</p></header><section><p>보낸 분께 다시 받아 보세요.</p><p class=addr>보낸 분이라면 메이커에서 기간을 연장할 수 있어요.</p><div class=maps><a href="${E(makerUrl)}">메이커로 가기</a></div></section></div>`};
 
 const shareOf=(t,d)=>{const w=fmt(d.when),o=fmt(d.out),wf=w?kFull(w):'';
  if(t==='wedding')return[`${d.a} ♥ ${d.b} 결혼합니다`,`${wf}\n${d.venue} ${d.hall}`];
@@ -127,5 +144,5 @@ const bind=(root,opt={})=>{
  });
 };
 
-window.Invite={T,PAL,E,fmt,kFull,vars,pal,media,ytId,okUrl,HERO,inv,shareOf,copy,bind};
+window.Invite={T,PAL,PLANS,planOf,kWhen,E,fmt,kFull,vars,pal,media,ytId,okUrl,HERO,inv,expired,shareOf,copy,bind};
 }

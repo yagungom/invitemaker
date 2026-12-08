@@ -48,6 +48,7 @@
 .inv .rb{display:flex;gap:8px}
 .inv .rb button{flex:1}
 .inv .rb button[data-rsvp="1"]{background:var(--iacc);border-color:var(--iacc);color:var(--ion)}
+.inv .lock{padding:16px;border:1px dashed var(--iacc);border-radius:12px;font:14px/1.6 'IBM Plex Sans KR',sans-serif}
 .inv .ft{padding:26px 24px 40px;font:12px 'IBM Plex Sans KR',sans-serif;opacity:.55}
 .inv.t-funeral .nm{letter-spacing:.06em;font-weight:600}
 

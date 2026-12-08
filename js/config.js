@@ -1,7 +1,9 @@
-// Supabase 대시보드 > Project Settings > API 에서 복사해 넣으세요.
-// 비워 두면 데모 모드: 미리보기는 되지만 링크 저장, 참석 응답, 사진·영상 업로드는 안 됩니다.
-// anon key는 브라우저에 공개되는 키라 저장소에 올려도 됩니다. service_role 키는 절대 넣지 마세요.
+// 공개해도 되는 키만 넣는 파일입니다. (비밀 키는 Vercel 환경 변수에만 넣으세요)
+// 비워 두면 데모 모드: 미리보기만 되고 로그인, 저장, 업로드, 결제는 안 됩니다.
 window.INVITE_CONFIG = {
+  // Supabase 대시보드 > Project Settings > API: Project URL, Publishable(anon) key
   SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: ''
+  SUPABASE_ANON_KEY: '',
+  // 토스페이먼츠 개발자센터 > API 키 > "API 개별 연동 키"의 클라이언트 키 (test_ck_ 로 시작)
+  TOSS_CLIENT_KEY: ''
 };
