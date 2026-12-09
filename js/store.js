@@ -4,7 +4,7 @@ const C=window.INVITE_CONFIG||{};
 const LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 const TOSS='https://js.tosspayments.com/v2/standard';
 const BUCKET='invite-media';
-const S={online:false,sb:null,user:null,MAX_VIDEO:50*1024*1024,canPay:!!C.TOSS_CLIENT_KEY};
+const S={online:false,schemaOk:false,sb:null,user:null,MAX_VIDEO:50*1024*1024,canPay:!!C.TOSS_CLIENT_KEY};
 const subs=[];
 S.onAuth=fn=>{subs.push(fn)};
 const emit=()=>subs.forEach(fn=>{try{fn(S.user)}catch(e){console.error(e)}});
@@ -19,6 +19,8 @@ S.ready=(async()=>{
   const{data}=await S.sb.auth.getSession();
   S.user=data&&data.session?data.session.user:null;
   S.sb.auth.onAuthStateChange((_e,session)=>{const u=session?session.user:null;if((u&&u.id)!==(S.user&&S.user.id)){S.user=u;emit()}});
+  // DB 설정(schema.sql)을 실행했는지 확인
+  const chk=await S.sb.rpc('list_products');S.schemaOk=!chk.error;if(chk.error)console.warn('schema check:',chk.error.message);
   S.online=true;return true;
  }catch(e){console.warn(e);return false}
 })();

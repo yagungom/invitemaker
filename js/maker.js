@@ -214,8 +214,8 @@ const sync=async()=>{if(!Store.user)return;
   st.owner=Store.user.id;persist();paintPlan();paintLinks();paintMedia();render()}catch(e){console.warn(e)}};
 Store.onAuth(()=>{paintAcct();sync()});
 Store.ready.then(async on=>{
- const md=$('mode');md.dataset.on=on;
- md.textContent=on?(Store.canPay?'서버 연결됨':'서버 연결됨 · 결제 키는 아직 없음'):'데모 모드: 서버 연결 전이라 사진·영상은 이 화면에서만 보이고, 로그인·저장·결제는 안 돼요.';
+ const md=$('mode');md.dataset.on=on&&Store.schemaOk;
+ md.textContent=on?(!Store.schemaOk?'서버는 연결됐지만 DB 설정(supabase/schema.sql)을 아직 실행하지 않았어요. Supabase SQL Editor에서 실행해 주세요.':Store.canPay?'서버 연결됨':'서버 연결됨 · 결제 키는 아직 없음'):'데모 모드: 서버 연결 전이라 사진·영상은 이 화면에서만 보이고, 로그인·저장·결제는 안 돼요.';
  paintAcct();
  if(!on)return;
  Store.products().then(p=>{products=p;paintPlan()}).catch(()=>{});

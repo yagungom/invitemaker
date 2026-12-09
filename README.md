@@ -39,7 +39,7 @@ supabase/schema.sql 테이블, 함수, 권한, 저장소 설정
 
 ## 1. 서버 연결 (Supabase)
 
-1. [supabase.com](https://supabase.com)에서 프로젝트를 만듭니다. 지역은 Seoul 권장.
+1. 지금은 가족 게임(wareureu)과 같은 Supabase 프로젝트를 함께 씁니다. 게임은 `private` 스키마와 함수 3개만 써서 겹치지 않습니다. 따로 쓰려면 새 프로젝트를 만들고 아래 3번 값을 바꾸면 됩니다.
 2. **SQL Editor**에 `supabase/schema.sql`을 통째로 붙여 넣고 **Run**.
 3. **Project Settings → API**의 Project URL과 Publishable(anon) 키를 `js/config.js`에 넣습니다. 이 키는 공개돼도 되는 키입니다.
 4. **Authentication → URL Configuration**에서 Site URL을 배포 주소(예: `https://invitemaker.vercel.app`)로, Redirect URLs에 `https://invitemaker.vercel.app/**`를 추가합니다.
@@ -62,7 +62,7 @@ supabase/schema.sql 테이블, 함수, 권한, 저장소 설정
 3. Vercel 프로젝트 **Settings → Environment Variables**에 세 개를 넣습니다. 절대 저장소에 올리지 마세요.
    - `TOSS_SECRET_KEY`: 시크릿 키 (`test_sk_…`)
    - `SUPABASE_URL`: Project URL
-   - `SUPABASE_SERVICE_ROLE_KEY`: Supabase의 service_role(또는 Secret) 키
+   - `SUPABASE_SERVICE_ROLE_KEY`: Supabase **Project Settings → API Keys**의 Secret 키 (`sb_secret_…`). 예전 service_role 키는 곧 지원이 끝나요.
 4. 다시 배포한 뒤 메이커에서 결제해 보면, 테스트 카드로 결제되고 요금제가 바뀝니다.
 
 ## 4. 배포
