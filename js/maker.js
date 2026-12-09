@@ -62,7 +62,7 @@ const paintMedia=()=>{const m=M(),P=PLANS[plan()];
 const paintAcct=()=>{const a=$('acct');
  if(!Store.online){a.innerHTML='';return}
  if(Store.user){a.innerHTML=`<span class=who></span><button class=btn type=button id=mineBtn>내 초대장</button><button class=btn type=button id=outBtn>로그아웃</button>`;a.querySelector('.who').textContent=`${Store.userName()}님`}
- else a.innerHTML=`<button class="btn kakao" type=button id=kakaoBtn>카카오로 시작하기</button><input id=emIn type=email placeholder="또는 이메일 주소" aria-label="이메일 주소" autocomplete=email><button class=btn type=button id=emBtn>로그인 링크 받기</button><span class=hint id=acMsg style="margin:0;flex-basis:100%"></span>`};
+ else a.innerHTML=`${Store.providers.kakao?'<button class="btn kakao" type=button id=kakaoBtn>카카오로 시작하기</button>':''}<input id=emIn type=email placeholder="이메일 주소" aria-label="이메일 주소" autocomplete=email><button class=btn type=button id=emBtn>로그인 링크 받기</button><span class=hint id=acMsg style="margin:0;flex-basis:100%"></span>`};
 $('acct').addEventListener('click',async e=>{const id=e.target.id;
  try{
   if(id==='kakaoBtn')await Store.signInKakao();
